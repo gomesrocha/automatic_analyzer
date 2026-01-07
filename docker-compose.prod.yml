@@ -1,0 +1,97 @@
+version: '3.8'
+
+# Production override for ADO Sync Analyzer V2
+services:
+  ado-sync-analyzer:
+    environment:
+      # Production Environment
+      - ENVIRONMENT=prod
+      - DATABASE_URL=postgresql://ado_user:ado_password@postgres:5432/ado_analyzer
+      
+      # Security
+      - SECRET_KEY=${SECRET_KEY:-change-this-in-production}
+      - ALLOW_ORIGINS=["https://your-domain.com"]
+      - API_KEY=${API_KEY}
+      
+      # LLM Production Settings
+      - LLM_THREADS=8
+      - LLM_MEMORY_LIMIT_GB=8.0
+      - LLM_BATCH_SIZE=1024
+      - LLM_GPU_LAYERS=${LLM_GPU_LAYERS:-0}
+      
+      # Cache with Redis
+      - CACHE_TYPE=redis
+      - CACHE_REDIS_URL=redis://redis:6379/0
+      - CACHE_MAX_SIZE_MB=1024
+      
+      # Reports Production Settings
+      - REPORTS_MAX_CONCURRENT_GENERATION=5
+      - REPORTS_BACKGROUND_TASK_TIMEOUT_MINUTES=120
+      - REPORTS_FILE_SIZE_LIMIT_MB=500
+      - REPORTS_ENABLE_COMPRESSION=true
+      
+      # Background Tasks Production Settings
+      - BACKGROUND_TASKS_MAX_CONCURRENT=10
+      - BACKGROUND_TASKS_RETRY_ATTEMPTS=5
+      
+      # Evolution Production Settings
+      - EVOLUTION_MAX_VERSIONS_PER_STORY=100
+      - EVOLUTION_TREND_ANALYSIS_WINDOW_DAYS=180
+      
+      # Monitoring Production Settings
+      - MONITORING_ENABLE_DETAILED_LOGGING=true
+      - METRICS_ENABLED=true
+      - TRACING_ENABLED=true
+      
+      # API Production Settings
+      - API_ENABLE_SWAGGER=false
+      - API_ENABLE_REDOC=false
+      - API_REQUEST_TIMEOUT_SECONDS=600
+      
+    # Production resource limits
+    deploy:
+      resources:
+        limits:
+          memory: 12G
+          cpus: '8.0'
+        reservations:
+          memory: 4G
+          cpus: '2.0'
+    
+    # Production restart policy
+    restart: always
+    
+    # Production logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+  postgres:
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-ado_password}
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+
+  redis:
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+    command: redis-server --appendonly yes --maxmemory 1gb --maxmemory-policy allkeys-lru
+
+volumes:
+  postgres_data_prod:

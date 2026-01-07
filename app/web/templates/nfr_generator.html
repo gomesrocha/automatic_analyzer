@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}NFR Generator - Cognisys{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+    <h1 class="h2">NFR Generator</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card nfr-card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>
+                    Generate Non-Functional Requirements
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/web/nfr/generate" onsubmit="showLoading()">
+                    <div class="mb-3">
+                        <label for="story_id" class="form-label">Story ID</label>
+                        <input type="number" class="form-control" id="story_id" name="story_id" required>
+                        <div class="form-text">Enter the ID of the story to generate NFRs for</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="categories" class="form-label">Categories (Optional)</label>
+                        <input type="text" class="form-control" id="categories" name="categories" 
+                               placeholder="Performance, Security, Usability">
+                        <div class="form-text">Comma-separated list of NFR categories to focus on</div>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="regenerate" name="regenerate">
+                        <label class="form-check-label" for="regenerate">
+                            Force regenerate (ignore existing NFRs)
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-magic"></i> Generate NFRs
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">NFR Categories</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-tachometer-alt text-primary"></i> Performance</li>
+                    <li><i class="fas fa-shield-alt text-success"></i> Security</li>
+                    <li><i class="fas fa-users text-info"></i> Usability</li>
+                    <li><i class="fas fa-check-circle text-warning"></i> Reliability</li>
+                    <li><i class="fas fa-expand-arrows-alt text-secondary"></i> Scalability</li>
+                    <li><i class="fas fa-tools text-dark"></i> Maintainability</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-outline-primary btn-sm mb-2" onclick="fillExample()">
+                    <i class="fas fa-lightbulb"></i> Load Example
+                </button>
+                <br>
+                <a href="/web/stories" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-book"></i> Browse Stories
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillExample() {
+    document.getElementById('story_id').value = '123';
+    document.getElementById('categories').value = 'Performance, Security';
+}
+</script>
+{% endblock %}

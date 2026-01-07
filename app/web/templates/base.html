@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cognisys{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            transition: box-shadow 0.15s ease-in-out;
+        }
+        .card:hover {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .nfr-card {
+            border-left: 4px solid #28a745;
+        }
+        .test-case-card {
+            border-left: 4px solid #007bff;
+        }
+        .story-card {
+            border-left: 4px solid #ffc107;
+        }
+        
+        /* INVEST Specific Styles */
+        .invest-score-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+            margin: 1px;
+        }
+        
+        .invest-score-1 { background-color: #dc3545; }
+        .invest-score-2 { background-color: #fd7e14; }
+        .invest-score-3 { background-color: #ffc107; color: #000; }
+        .invest-score-4 { background-color: #28a745; }
+        .invest-score-5 { background-color: #20c997; }
+        
+        .invest-breakdown {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-top: 10px;
+            padding: 8px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+        
+        .invest-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .missing-criteria-alert {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-top: 8px;
+            border-left: 3px solid #dc3545;
+        }
+        
+        .invest-penalty-info {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-top: 5px;
+            border-left: 3px solid #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">Cognisys</h4>
+                        <small class="text-light" id="ai-powered-text">Análise com IA</small>
+                    </div>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link text-light" href="/web/">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                <span data-i18n="dashboard">Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" href="/web/stories">
+                                <i class="fas fa-book me-2"></i>
+                                <span data-i18n="stories">Histórias</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" href="/web/nfr">
+                                <i class="fas fa-shield-alt me-2"></i>
+                                <span data-i18n="nfr_generator">Gerador de RNF</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" href="/web/test-cases">
+                                <i class="fas fa-vial me-2"></i>
+                                <span data-i18n="test_cases">Casos de Teste</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" href="/web/analysis">
+                                <i class="fas fa-search me-2"></i>
+                                <span data-i18n="story_analysis">Análise de Histórias</span>
+                            </a>
+                        </li>
+                    </ul>
+                    
+                    <hr class="text-light">
+                    
+                    <!-- Language Selector -->
+                    <div class="text-center mb-3">
+                        <select class="form-select form-select-sm" id="languageSelect" onchange="changeLanguage()" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">
+                            <option value="pt-br" style="color: black;">🇧🇷 Português</option>
+                            <option value="en" style="color: black;">🇺🇸 English</option>
+                        </select>
+                    </div>
+                    
+                    <div class="text-center">
+                        <small class="text-light">
+                            <i class="fas fa-robot me-1"></i>
+                            <span data-i18n="llm_status">IA</span>: <span id="llm-status" data-i18n="loading">Carregando...</span>
+                        </small>
+                    </div>
+                </div>
+            </nav>
+            
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <div class="pt-3 pb-2 mb-3">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        // Translations
+        const translations = {
+            'pt-br': {
+                'dashboard': 'Dashboard',
+                'stories': 'Histórias',
+                'nfr_generator': 'Gerador de RNF',
+                'test_cases': 'Casos de Teste',
+                'story_analysis': 'Análise de Histórias',
+                'ai_powered_analysis': 'Análise com IA',
+                'llm_status': 'IA',
+                'loading': 'Carregando...',
+                'online': 'Online',
+                'offline': 'Offline',
+                'error': 'Erro',
+                'processing': 'Processando...',
+                'refresh': 'Atualizar'
+            },
+            'en': {
+                'dashboard': 'Dashboard',
+                'stories': 'Stories',
+                'nfr_generator': 'NFR Generator',
+                'test_cases': 'Test Cases',
+                'story_analysis': 'Story Analysis',
+                'ai_powered_analysis': 'AI-Powered Analysis',
+                'llm_status': 'AI',
+                'loading': 'Loading...',
+                'online': 'Online',
+                'offline': 'Offline',
+                'error': 'Error',
+                'processing': 'Processing...',
+                'refresh': 'Refresh'
+            }
+        };
+        
+        // Get current language
+        function getCurrentLanguage() {
+            return localStorage.getItem('language') || 'pt-br';
+        }
+        
+        // Set language
+        function setLanguage(lang) {
+            localStorage.setItem('language', lang);
+            document.cookie = `language=${lang}; path=/; max-age=31536000`; // 1 year
+        }
+        
+        // Translate text
+        function t(key) {
+            const lang = getCurrentLanguage();
+            return translations[lang] && translations[lang][key] ? translations[lang][key] : key;
+        }
+        
+        // Update all i18n elements
+        function updateI18n() {
+            const lang = getCurrentLanguage();
+            
+            // Update all elements with data-i18n attribute
+            document.querySelectorAll('[data-i18n]').forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                if (translations[lang] && translations[lang][key]) {
+                    element.textContent = translations[lang][key];
+                }
+            });
+            
+            // Update specific elements
+            const aiPoweredText = document.getElementById('ai-powered-text');
+            if (aiPoweredText) {
+                aiPoweredText.textContent = t('ai_powered_analysis');
+            }
+            
+            // Update language selector
+            const languageSelect = document.getElementById('languageSelect');
+            if (languageSelect) {
+                languageSelect.value = lang;
+            }
+        }
+        
+        // Change language
+        function changeLanguage() {
+            const languageSelect = document.getElementById('languageSelect');
+            const newLang = languageSelect.value;
+            setLanguage(newLang);
+            updateI18n();
+        }
+        
+        // Check LLM status
+        async function checkLLMStatus() {
+            try {
+                const response = await fetch("/health/llm");
+                const data = await response.json();
+                const statusText = data.status === "healthy" ? t("online") : t("offline");
+                document.getElementById("llm-status").textContent = statusText;
+                document.getElementById("llm-status").className = data.status === "healthy" ? "text-success" : "text-danger";
+            } catch (error) {
+                document.getElementById("llm-status").textContent = t("error");
+                document.getElementById("llm-status").className = "text-danger";
+            }
+        }
+        
+        // Show/hide loading
+        function showLoading(message) {
+            console.log(message || t("loading"));
+        }
+        
+        function hideLoading() {
+            console.log("Loading complete");
+        }
+        
+        // Initialize
+        $(document).ready(function() {
+            updateI18n();
+            checkLLMStatus();
+            setInterval(checkLLMStatus, 30000); // Check every 30 seconds
+        });
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

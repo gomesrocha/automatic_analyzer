@@ -1,0 +1,10 @@
+.kiro/
+.venv/
+__pycache__/
+.env
+.env.*
+*.log
+.idea/
+.vscode/
+target/
+node_modules/

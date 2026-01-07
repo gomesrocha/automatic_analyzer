@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Project - Quality Analysis Report</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .header .meta {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            color: #7f8c8d;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .score-1 { color: #e74c3c; }
+        .score-2 { color: #f39c12; }
+        .score-3 { color: #f1c40f; }
+        .score-4 { color: #27ae60; }
+        .score-5 { color: #2ecc71; }
+        
+        .evolution-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .evolution-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .evolution-metric {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        
+        .features-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .feature {
+            margin-bottom: 40px;
+            border-bottom: 1px solid #ecf0f1;
+            padding-bottom: 30px;
+        }
+        
+        .feature:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .feature h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        .stories-grid {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .story {
+            padding: 20px;
+            border-radius: 6px;
+            border-left: 4px solid #bdc3c7;
+        }
+        
+        .story.score-1 { border-left-color: #e74c3c; background: #fdf2f2; }
+        .story.score-2 { border-left-color: #f39c12; background: #fef9f3; }
+        .story.score-3 { border-left-color: #f1c40f; background: #fefdf3; }
+        .story.score-4 { border-left-color: #27ae60; background: #f2fdf6; }
+        .story.score-5 { border-left-color: #2ecc71; background: #f2fdf6; }
+        
+        .story h4 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .story-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        
+        .score-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .score-badge.score-1 { background: #e74c3c; }
+        .score-badge.score-2 { background: #f39c12; }
+        .score-badge.score-3 { background: #f1c40f; }
+        .score-badge.score-4 { background: #27ae60; }
+        .score-badge.score-5 { background: #2ecc71; }
+        
+        .trend {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: 10px;
+        }
+        
+        .trend.improving { background: #d5f4e6; color: #27ae60; }
+        .trend.declining { background: #fadbd8; color: #e74c3c; }
+        .trend.stable { background: #e8f4f8; color: #3498db; }
+        .trend.new { background: #f4f4f4; color: #7f8c8d; }
+        
+        .filters {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .evolution-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .story-meta {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Test Project - Quality Analysis Report</h1>
+            <div class="meta">
+                Generated on November 03, 2025 at 09:30 PM
+                
+                <br>Filters applied: Feature ID 1, Min Score 4, Analyzed stories only
+                
+            </div>
+        </div>
+        
+        
+        <div class="filters">
+            <strong>Applied Filters:</strong> Feature ID 1, Min Score 4, Analyzed stories only
+        </div>
+        
+        
+        <div class="summary">
+            <div class="metric-card">
+                <div class="metric-value">2</div>
+                <div class="metric-label">Total Stories</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">2</div>
+                <div class="metric-label">Analyzed Stories</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value score-4.0">
+                    4.5
+                </div>
+                <div class="metric-label">Average Score</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">100%</div>
+                <div class="metric-label">Analysis Coverage</div>
+            </div>
+        </div>
+        
+        
+        <div class="evolution-section">
+            <h2>Quality Evolution</h2>
+            <div class="evolution-summary">
+                <div class="evolution-metric">
+                    <div class="metric-value score-4">6</div>
+                    <div class="metric-label">Improvements</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value score-2">2</div>
+                    <div class="metric-label">Regressions</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value">2</div>
+                    <div class="metric-label">Stable</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value score-4">
+                        +0.3
+                    </div>
+                    <div class="metric-label">Avg Change</div>
+                </div>
+            </div>
+        </div>
+        
+        
+        <div class="features-section">
+            <h2>Features & Stories</h2>
+            
+            
+            <div class="feature">
+                <h3></h3>
+                <div class="stories-grid">
+                    
+                    <div class="story score-4">
+                        <h4></h4>
+                        <p>No description available</p>
+                        
+                        
+                        
+                        <div class="story-meta">
+                            <div>
+                                
+                                <span class="score-badge score-4">
+                                    Score: 4/5
+                                </span>
+                                
+                                
+                                
+                            </div>
+                            <div style="font-size: 12px; color: #7f8c8d;">
+                                 #
+                                
+                                <br>Analyzed: 11/03/2025
+                                
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="story score-5">
+                        <h4></h4>
+                        <p>No description available</p>
+                        
+                        
+                        
+                        <div class="story-meta">
+                            <div>
+                                
+                                <span class="score-badge score-5">
+                                    Score: 5/5
+                                </span>
+                                
+                                
+                                
+                            </div>
+                            <div style="font-size: 12px; color: #7f8c8d;">
+                                 #
+                                
+                                <br>Analyzed: 11/03/2025
+                                
+                            </div>
+                        </div>
+                    </div>
+                    
+                    
+                    
+                </div>
+            </div>
+            
+            
+            
+        </div>
+    </div>
+</body>
+</html>

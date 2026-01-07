@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ project.name }} - Quality Analysis Report</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            {% if customization and customization.color_scheme == 'dark' %}
+            color: #e8e8e8;
+            background-color: #1a1a1a;
+            {% elif customization and customization.color_scheme == 'light' %}
+            color: #222;
+            background-color: #ffffff;
+            {% elif customization and customization.color_scheme == 'high-contrast' %}
+            color: #000;
+            background-color: #fff;
+            {% else %}
+            color: #333;
+            background-color: #f5f5f5;
+            {% endif %}
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            {% if customization and customization.color_scheme == 'dark' %}
+            background: #2d2d2d;
+            color: #e8e8e8;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            {% elif customization and customization.color_scheme == 'high-contrast' %}
+            background: #fff;
+            color: #000;
+            border: 2px solid #000;
+            box-shadow: none;
+            {% else %}
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            {% endif %}
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .header .meta {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            {% if customization and customization.color_scheme == 'dark' %}
+            background: #2d2d2d;
+            color: #e8e8e8;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            {% elif customization and customization.color_scheme == 'high-contrast' %}
+            background: #fff;
+            color: #000;
+            border: 2px solid #000;
+            box-shadow: none;
+            {% else %}
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            {% endif %}
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            color: #7f8c8d;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .score-1 { color: #e74c3c; }
+        .score-2 { color: #f39c12; }
+        .score-3 { color: #f1c40f; }
+        .score-4 { color: #27ae60; }
+        .score-5 { color: #2ecc71; }
+        
+        .evolution-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .evolution-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .evolution-metric {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        
+        .features-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .feature {
+            margin-bottom: 40px;
+            border-bottom: 1px solid #ecf0f1;
+            padding-bottom: 30px;
+        }
+        
+        .feature:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .feature h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        .stories-grid {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .story {
+            padding: 20px;
+            border-radius: 6px;
+            border-left: 4px solid #bdc3c7;
+        }
+        
+        .story.score-1 { border-left-color: #e74c3c; background: #fdf2f2; }
+        .story.score-2 { border-left-color: #f39c12; background: #fef9f3; }
+        .story.score-3 { border-left-color: #f1c40f; background: #fefdf3; }
+        .story.score-4 { border-left-color: #27ae60; background: #f2fdf6; }
+        .story.score-5 { border-left-color: #2ecc71; background: #f2fdf6; }
+        
+        .story h4 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .story-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        
+        .score-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .score-badge.score-1 { background: #e74c3c; }
+        .score-badge.score-2 { background: #f39c12; }
+        .score-badge.score-3 { background: #f1c40f; }
+        .score-badge.score-4 { background: #27ae60; }
+        .score-badge.score-5 { background: #2ecc71; }
+        
+        .trend {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: 10px;
+        }
+        
+        .trend.improving { background: #d5f4e6; color: #27ae60; }
+        .trend.declining { background: #fadbd8; color: #e74c3c; }
+        .trend.stable { background: #e8f4f8; color: #3498db; }
+        .trend.new { background: #f4f4f4; color: #7f8c8d; }
+        
+        .invest-breakdown {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            font-size: 11px;
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+        
+        .invest-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .invest-alert {
+            margin-top: 10px;
+            padding: 8px;
+            background: #fef2f2;
+            border-left: 3px solid #ef4444;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .invest-alert.missing-criteria {
+            color: #dc2626;
+            font-weight: bold;
+        }
+        
+        .invest-recommendations {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f9ff;
+            border-left: 4px solid #3b82f6;
+            border-radius: 6px;
+        }
+        
+        .invest-recommendations h4 {
+            color: #1d4ed8;
+            margin-bottom: 10px;
+        }
+        
+        .invest-recommendations ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .invest-recommendations li {
+            margin-bottom: 5px;
+        }
+        
+        .acceptance-criteria-alert {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fef2f2;
+            border-left: 4px solid #ef4444;
+            border-radius: 6px;
+        }
+        
+        .acceptance-criteria-alert h4 {
+            color: #dc2626;
+            margin-bottom: 10px;
+        }
+        
+        .no-criteria-badge {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-size: 10px;
+            margin-left: 5px;
+        }
+        
+        .filters {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .evolution-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .story-meta {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{ report.title or (project.name + " - Quality Analysis Report") }}</h1>
+            {% if report.description %}
+            <div style="margin: 15px 0; padding: 15px; background: #f8f9fa; border-radius: 6px; font-style: italic;">
+                {{ report.description }}
+            </div>
+            {% endif %}
+            <div class="meta">
+                Generated on {{ generated_at.strftime('%B %d, %Y at %I:%M %p') if generated_at else 'Unknown' }}
+                {% if filters_applied %}
+                <br>Filters applied: {{ filters_applied }}
+                {% endif %}
+                {% if customization_applied %}
+                <br>Customization: {{ customization_applied }}
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if filters_applied %}
+        <div class="filters">
+            <strong>Applied Filters:</strong> {{ filters_applied }}
+        </div>
+        {% endif %}
+        
+        <div class="summary">
+            <div class="metric-card">
+                <div class="metric-value">{{ metrics.total_stories }}</div>
+                <div class="metric-label">Total Stories</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">{{ metrics.analyzed_stories }}</div>
+                <div class="metric-label">Analyzed Stories</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value score-{{ (metrics.avg_score | round) if metrics.avg_score else 0 }}">
+                    {{ "%.1f" | format(metrics.avg_score) if metrics.avg_score else "N/A" }}
+                </div>
+                <div class="metric-label">Average Score</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value">{{ "%.0f" | format(metrics.coverage_percentage) }}%</div>
+                <div class="metric-label">Analysis Coverage</div>
+            </div>
+            {% if invest_metrics %}
+            <div class="metric-card">
+                <div class="metric-value score-{{ (invest_metrics.avg_invest_score | round) if invest_metrics.avg_invest_score else 0 }}">
+                    {{ "%.1f" | format(invest_metrics.avg_invest_score) if invest_metrics.avg_invest_score else "N/A" }}
+                </div>
+                <div class="metric-label">Avg INVEST Score</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value {{ 'score-2' if invest_metrics.stories_without_criteria > 0 else 'score-5' }}">
+                    {{ invest_metrics.stories_without_criteria or 0 }}
+                </div>
+                <div class="metric-label">Missing Criteria</div>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if evolution %}
+        <div class="evolution-section">
+            <h2>Quality Evolution</h2>
+            <div class="evolution-summary">
+                <div class="evolution-metric">
+                    <div class="metric-value score-4">{{ evolution.improvements }}</div>
+                    <div class="metric-label">Improvements</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value score-2">{{ evolution.regressions }}</div>
+                    <div class="metric-label">Regressions</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value">{{ evolution.stable }}</div>
+                    <div class="metric-label">Stable</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value {{ 'score-4' if evolution.avg_score_change > 0 else 'score-2' if evolution.avg_score_change < 0 else '' }}">
+                        {{ "+%.1f" | format(evolution.avg_score_change) if evolution.avg_score_change > 0 else "%.1f" | format(evolution.avg_score_change) if evolution.avg_score_change < 0 else "0.0" }}
+                    </div>
+                    <div class="metric-label">Avg Change</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if invest_metrics %}
+        <div class="evolution-section">
+            <h2>INVEST Criteria Analysis</h2>
+            <div class="evolution-summary">
+                <div class="evolution-metric">
+                    <div class="metric-value score-{{ (invest_metrics.avg_independent_score | round) if invest_metrics.avg_independent_score else 0 }}">
+                        {{ "%.1f" | format(invest_metrics.avg_independent_score) if invest_metrics.avg_independent_score else "N/A" }}
+                    </div>
+                    <div class="metric-label">Independent</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value score-{{ (invest_metrics.avg_negotiable_score | round) if invest_metrics.avg_negotiable_score else 0 }}">
+                        {{ "%.1f" | format(invest_metrics.avg_negotiable_score) if invest_metrics.avg_negotiable_score else "N/A" }}
+                    </div>
+                    <div class="metric-label">Negotiable</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value score-{{ (invest_metrics.avg_valuable_score | round) if invest_metrics.avg_valuable_score else 0 }}">
+                        {{ "%.1f" | format(invest_metrics.avg_valuable_score) if invest_metrics.avg_valuable_score else "N/A" }}
+                    </div>
+                    <div class="metric-label">Valuable</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value score-{{ (invest_metrics.avg_estimable_score | round) if invest_metrics.avg_estimable_score else 0 }}">
+                        {{ "%.1f" | format(invest_metrics.avg_estimable_score) if invest_metrics.avg_estimable_score else "N/A" }}
+                    </div>
+                    <div class="metric-label">Estimable</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value score-{{ (invest_metrics.avg_small_score | round) if invest_metrics.avg_small_score else 0 }}">
+                        {{ "%.1f" | format(invest_metrics.avg_small_score) if invest_metrics.avg_small_score else "N/A" }}
+                    </div>
+                    <div class="metric-label">Small</div>
+                </div>
+                <div class="evolution-metric">
+                    <div class="metric-value score-{{ (invest_metrics.avg_testable_score | round) if invest_metrics.avg_testable_score else 0 }}">
+                        {{ "%.1f" | format(invest_metrics.avg_testable_score) if invest_metrics.avg_testable_score else "N/A" }}
+                    </div>
+                    <div class="metric-label">Testable</div>
+                </div>
+            </div>
+            
+            {% if invest_metrics.stories_without_criteria > 0 %}
+            <div style="margin-top: 20px; padding: 15px; background: #fef2f2; border-left: 4px solid #ef4444; border-radius: 6px;">
+                <h4 style="color: #dc2626; margin-bottom: 10px;">
+                    <i class="fas fa-exclamation-triangle"></i> Acceptance Criteria Alert
+                </h4>
+                <p style="margin-bottom: 10px;">
+                    <strong>{{ invest_metrics.stories_without_criteria }}</strong> stories are missing acceptance criteria and have been capped at score 2.
+                </p>
+                <p style="margin: 0; font-size: 14px; color: #7f1d1d;">
+                    Stories without clear acceptance criteria cannot achieve high INVEST scores as they fail the "Testable" criterion.
+                </p>
+            </div>
+            {% endif %}
+            
+            {% if invest_metrics.recommendations %}
+            <div style="margin-top: 20px; padding: 15px; background: #f0f9ff; border-left: 4px solid #3b82f6; border-radius: 6px;">
+                <h4 style="color: #1d4ed8; margin-bottom: 10px;">
+                    <i class="fas fa-lightbulb"></i> INVEST Recommendations
+                </h4>
+                <ul style="margin: 0; padding-left: 20px;">
+                    {% for recommendation in invest_metrics.recommendations %}
+                    <li style="margin-bottom: 5px;">{{ recommendation }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <div class="features-section">
+            <h2>Features & Stories</h2>
+            
+            {% for feature in features %}
+            <div class="feature">
+                <h3>{{ feature.title }}</h3>
+                <div class="stories-grid">
+                    {% for story in feature.stories %}
+                    <div class="story score-{{ story.latest_analysis.overall_score if story.latest_analysis and story.latest_analysis.overall_score else 0 }}">
+                        <h4>{{ story.title }}</h4>
+                        <p>{{ story.description[:200] + '...' if story.description and story.description|length > 200 else story.description or 'No description available' }}</p>
+                        
+                        {% if story.acceptance_criteria %}
+                        <div style="margin-top: 10px; font-size: 14px; color: #7f8c8d;">
+                            <strong>Acceptance Criteria:</strong><br>
+                            {{ story.acceptance_criteria[:150] + '...' if story.acceptance_criteria|length > 150 else story.acceptance_criteria }}
+                        </div>
+                        {% else %}
+                        <div style="margin-top: 10px; padding: 8px; background: #fef2f2; border-left: 3px solid #ef4444; border-radius: 4px;">
+                            <small style="color: #dc2626; font-weight: bold;">
+                                <i class="fas fa-exclamation-triangle"></i> Missing Acceptance Criteria
+                            </small>
+                        </div>
+                        {% endif %}
+                        
+                        {% if story.latest_analysis and story.latest_analysis.invest_scores %}
+                        <div style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 4px;">
+                            <div style="font-size: 12px; font-weight: bold; margin-bottom: 8px; color: #495057;">INVEST Breakdown:</div>
+                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 11px;">
+                                <div>I: <span class="score-badge score-{{ story.latest_analysis.invest_scores.independent_score or 0 }}" style="font-size: 10px; padding: 2px 6px;">{{ story.latest_analysis.invest_scores.independent_score or 0 }}</span></div>
+                                <div>N: <span class="score-badge score-{{ story.latest_analysis.invest_scores.negotiable_score or 0 }}" style="font-size: 10px; padding: 2px 6px;">{{ story.latest_analysis.invest_scores.negotiable_score or 0 }}</span></div>
+                                <div>V: <span class="score-badge score-{{ story.latest_analysis.invest_scores.valuable_score or 0 }}" style="font-size: 10px; padding: 2px 6px;">{{ story.latest_analysis.invest_scores.valuable_score or 0 }}</span></div>
+                                <div>E: <span class="score-badge score-{{ story.latest_analysis.invest_scores.estimable_score or 0 }}" style="font-size: 10px; padding: 2px 6px;">{{ story.latest_analysis.invest_scores.estimable_score or 0 }}</span></div>
+                                <div>S: <span class="score-badge score-{{ story.latest_analysis.invest_scores.small_score or 0 }}" style="font-size: 10px; padding: 2px 6px;">{{ story.latest_analysis.invest_scores.small_score or 0 }}</span></div>
+                                <div>T: <span class="score-badge score-{{ story.latest_analysis.invest_scores.testable_score or 0 }}" style="font-size: 10px; padding: 2px 6px;">{{ story.latest_analysis.invest_scores.testable_score or 0 }}</span></div>
+                            </div>
+                            {% if story.latest_analysis.penalty_reason %}
+                            <div style="margin-top: 8px; font-size: 11px; color: #dc2626;">
+                                <i class="fas fa-info-circle"></i> {{ story.latest_analysis.penalty_reason }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="story-meta">
+                            <div>
+                                {% if story.latest_analysis and story.latest_analysis.overall_score %}
+                                <span class="score-badge score-{{ story.latest_analysis.overall_score }}">
+                                    Score: {{ story.latest_analysis.overall_score }}/5
+                                </span>
+                                {% else %}
+                                <span class="score-badge" style="background: #95a5a6;">Not Analyzed</span>
+                                {% endif %}
+                                
+                                {% if story.latest_analysis and story.latest_analysis.invest_total_score %}
+                                <span class="score-badge score-{{ (story.latest_analysis.invest_total_score | round) }}" style="margin-left: 5px;">
+                                    INVEST: {{ "%.1f" | format(story.latest_analysis.invest_total_score) }}/5
+                                </span>
+                                {% endif %}
+                                
+                                {% if not story.acceptance_criteria %}
+                                <span style="background: #fef2f2; color: #dc2626; padding: 2px 6px; border-radius: 12px; font-size: 10px; margin-left: 5px;">
+                                    <i class="fas fa-exclamation-triangle"></i> No AC
+                                </span>
+                                {% endif %}
+                                
+                                {% if story.evolution and story.evolution.trend %}
+                                <span class="trend {{ story.evolution.trend }}">{{ story.evolution.trend.title() }}</span>
+                                {% endif %}
+                            </div>
+                            <div style="font-size: 12px; color: #7f8c8d;">
+                                {{ story.work_item_type }} #{{ story.ado_id }}
+                                {% if story.latest_analysis %}
+                                <br>Analyzed: {{ story.latest_analysis.created_at.strftime('%m/%d/%Y') }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    
+                    {% if not feature.stories %}
+                    <div style="padding: 20px; text-align: center; color: #7f8c8d; font-style: italic;">
+                        No stories found for this feature
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% if not features %}
+            <div style="padding: 40px; text-align: center; color: #7f8c8d; font-style: italic;">
+                No features found for this project
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

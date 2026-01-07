@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Story Analysis - Cognisys{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+    <h1 class="h2">Story Analysis</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card story-card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-search me-2"></i>
+                    Analyze User Story Quality
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/web/analysis/story" onsubmit="showLoading()">
+                    <div class="mb-3">
+                        <label for="story_id" class="form-label">Story ID</label>
+                        <input type="number" class="form-control" id="story_id" name="story_id" required>
+                        <div class="form-text">Enter the ID of the story to analyze</div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-search"></i> Analyze Story
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Analysis Criteria</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-eye text-primary"></i> Clarity & Readability</li>
+                    <li><i class="fas fa-check-circle text-success"></i> Completeness</li>
+                    <li><i class="fas fa-vial text-info"></i> Testability</li>
+                    <li><i class="fas fa-users text-warning"></i> User Value</li>
+                    <li><i class="fas fa-cogs text-secondary"></i> Technical Feasibility</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-outline-primary btn-sm mb-2" onclick="fillExample()">
+                    <i class="fas fa-lightbulb"></i> Load Example
+                </button>
+                <br>
+                <a href="/web/stories" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-book"></i> Browse Stories
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillExample() {
+    document.getElementById('story_id').value = '123';
+}
+</script>
+{% endblock %}

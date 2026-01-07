@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Test Case Results - Cognisys{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+    <h1 class="h2">Test Case Generation Results</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="/web/test-cases" class="btn btn-sm btn-outline-secondary me-2">
+            <i class="fas fa-arrow-left"></i> Back to Generator
+        </a>
+        <button type="button" class="btn btn-sm btn-primary" onclick="regenerateTestCases()">
+            <i class="fas fa-sync-alt"></i> Regenerate
+        </button>
+    </div>
+</div>
+
+<!-- Summary Card -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card test-case-card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Summary for Story #{{ story_id }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <h4>{{ summary.total_test_cases }}</h4>
+                        <small class="text-muted">Total Test Cases</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>{{ summary.test_types|length }}</h4>
+                        <small class="text-muted">Test Types</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>{{ summary.priority_distribution.High or 0 }}</h4>
+                        <small class="text-muted">High Priority</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>{{ "%.1f"|format(summary.avg_steps_per_case) if summary.avg_steps_per_case else "N/A" }}</h4>
+                        <small class="text-muted">Avg Steps</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Test Cases List -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-vial me-2"></i>
+                    Generated Test Cases
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if test_cases %}
+                {% for test_case in test_cases %}
+                <div class="card mb-3 border-start border-4 border-primary">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title">{{ test_case.title }}</h6>
+                            <div>
+                                <span class="badge bg-{{ 'success' if test_case.test_type == 'Positive' else 'danger' if test_case.test_type == 'Negative' else 'warning' }}">
+                                    {{ test_case.test_type }}
+                                </span>
+                                {% if test_case.priority %}
+                                <span class="badge bg-{{ 'danger' if test_case.priority == 'High' else 'warning' if test_case.priority == 'Medium' else 'secondary' }}">
+                                    {{ test_case.priority }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if test_case.description %}
+                        <p class="card-text">{{ test_case.description }}</p>
+                        {% endif %}
+                        
+                        {% if test_case.preconditions %}
+                        <div class="mb-2">
+                            <strong>Preconditions:</strong>
+                            <p class="mb-1">{{ test_case.preconditions }}</p>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="mb-2">
+                            <strong>Test Steps:</strong>
+                            {% set steps = test_case.steps %}
+                            {% if steps is string %}
+                                {% set steps = steps|from_json if '{' in steps else [steps] %}
+                            {% endif %}
+                            <ol class="mb-1">
+                                {% for step in steps %}
+                                <li>{{ step }}</li>
+                                {% endfor %}
+                            </ol>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <strong>Expected Result:</strong>
+                            <p class="mb-1">{{ test_case.expected_result }}</p>
+                        </div>
+                        
+                        <div class="text-muted">
+                            <small>
+                                <i class="fas fa-robot me-1"></i>
+                                {{ test_case.model_version or 'AI Generated' }}
+                                {% if test_case.generated_at %}
+                                | Generated: {{ test_case.generated_at if test_case.generated_at is string else test_case.generated_at.strftime('%Y-%m-%d %H:%M') }}
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-vial fa-3x text-muted mb-3"></i>
+                    <h5>No Test Cases Generated</h5>
+                    <p class="text-muted">Try generating test cases for a different story or check the story content.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function regenerateTestCases() {
+    if (confirm('Are you sure you want to regenerate test cases? This will replace existing ones.')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/web/test-cases/generate';
+        
+        const storyInput = document.createElement('input');
+        storyInput.type = 'hidden';
+        storyInput.name = 'story_id';
+        storyInput.value = '{{ story_id }}';
+        form.appendChild(storyInput);
+        
+        const regenerateInput = document.createElement('input');
+        regenerateInput.type = 'hidden';
+        regenerateInput.name = 'regenerate';
+        regenerateInput.value = 'true';
+        form.appendChild(regenerateInput);
+        
+        document.body.appendChild(form);
+        showLoading();
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

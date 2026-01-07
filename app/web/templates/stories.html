@@ -1,0 +1,642 @@
+{% extends "base.html" %}
+
+{% block title %}Stories - Cognisys{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+    <h1 class="h2" data-i18n="user_stories">Histórias de Usuário</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <select class="form-select form-select-sm me-2" id="projectSelect" onchange="changeProject()" style="width: auto;">
+            {% for project in projects %}
+            <option value="{{ project.id }}" {% if project.id == current_project|int %}selected{% endif %}>
+                {{ project.name }} ({{ project.story_count }} stories)
+            </option>
+            {% endfor %}
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="refreshStories()">
+            <i class="fas fa-sync-alt"></i> <span data-i18n="refresh">Atualizar</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-primary ms-2" onclick="bulkProcess()">
+            <i class="fas fa-magic"></i> <span data-i18n="bulk_process">Processamento em Lote</span>
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-book me-2"></i>
+                    Available Stories
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if stories and stories|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Quality</th>
+                                <th>INVEST</th>
+                                <th>Criteria</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for story in stories %}
+                            <tr>
+                                <td>{{ story.id }}</td>
+                                <td>
+                                    <strong>{{ story.title or 'No Title' }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ (story.description or 'No description')[:100] }}...</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ story.work_item_type or 'Unknown' }}</span>
+                                </td>
+                                <td>
+                                    {% if story.latest_analysis and story.latest_analysis.overall_score %}
+                                    {% set score_class = 'success' if story.latest_analysis.overall_score >= 4 else ('warning' if story.latest_analysis.overall_score >= 3 else 'danger') %}
+                                    <span class="badge bg-{{ score_class }}">
+                                        {{ story.latest_analysis.overall_score }}/5
+                                    </span>
+                                    {% else %}
+                                    <button type="button" class="btn btn-sm btn-outline-warning" 
+                                            onclick="analyzeStory({{ story.id }})">
+                                        <i class="fas fa-search"></i> Analyze
+                                    </button>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if story.latest_analysis and story.latest_analysis.invest_total_score %}
+                                    {% set invest_class = 'success' if story.latest_analysis.invest_total_score >= 4 else ('warning' if story.latest_analysis.invest_total_score >= 3 else 'danger') %}
+                                    <span class="badge bg-{{ invest_class }}">
+                                        {{ "%.1f" | format(story.latest_analysis.invest_total_score) }}/5
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if story.acceptance_criteria %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check"></i> Yes
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-times"></i> Missing
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-sm btn-success" 
+                                                onclick="generateNFR({{ story.id }})">
+                                            <i class="fas fa-shield-alt"></i> NFR
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-primary" 
+                                                onclick="generateTestCases({{ story.id }})">
+                                            <i class="fas fa-vial"></i> Tests
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-info" 
+                                                onclick="viewStory({{ story.id }})">
+                                            <i class="fas fa-eye"></i> View
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-secondary" 
+                                                onclick="reprocessStory({{ story.id }})">
+                                            <i class="fas fa-redo"></i> Reprocess
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-book fa-3x text-muted mb-3"></i>
+                    <h5>No stories found</h5>
+                    <p class="text-muted">Try syncing with ADO to load stories.</p>
+                    <button class="btn btn-primary" onclick="syncStories()">
+                        <i class="fas fa-sync"></i> Sync Stories
+                    </button>
+                </div>
+                {% endif %}
+                
+                <!-- Pagination -->
+                {% if pagination.total_pages > 1 %}
+                <nav aria-label="Stories pagination" class="mt-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted">
+                                Showing {{ ((pagination.page - 1) * pagination.per_page + 1) }} to 
+                                {{ (pagination.page * pagination.per_page) if pagination.page * pagination.per_page <= pagination.total_stories else pagination.total_stories }} 
+                                of {{ pagination.total_stories }} stories
+                            </small>
+                        </div>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                                <a class="page-link" href="?project_id={{ current_project }}&page={{ pagination.prev_page }}" 
+                                   {% if not pagination.has_prev %}tabindex="-1" aria-disabled="true"{% endif %}>
+                                    Previous
+                                </a>
+                            </li>
+                            
+                            {% for page_num in range(1, pagination.total_pages + 1) %}
+                                {% if page_num == pagination.page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                                {% elif page_num <= 3 or page_num > pagination.total_pages - 3 or (page_num >= pagination.page - 1 and page_num <= pagination.page + 1) %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?project_id={{ current_project }}&page={{ page_num }}">{{ page_num }}</a>
+                                </li>
+                                {% elif page_num == 4 or page_num == pagination.total_pages - 3 %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                                <a class="page-link" href="?project_id={{ current_project }}&page={{ pagination.next_page }}"
+                                   {% if not pagination.has_next %}tabindex="-1" aria-disabled="true"{% endif %}>
+                                    Next
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Story Details Modal -->
+<div class="modal fade" id="storyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Story Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="storyModalBody">
+                <!-- Story details will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analysis Results Modal -->
+<div class="modal fade" id="analysisModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Story Analysis Results</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="analysisModalBody">
+                <!-- Analysis results will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function generateNFR(storyId) {
+    showLoading('Generating Non-Functional Requirements...');
+    
+    // Create form and submit
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/web/nfr/generate';
+    
+    const storyInput = document.createElement('input');
+    storyInput.type = 'hidden';
+    storyInput.name = 'story_id';
+    storyInput.value = storyId;
+    form.appendChild(storyInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function generateTestCases(storyId) {
+    showLoading('Generating Test Cases...');
+    
+    // Create form and submit
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/web/test-cases/generate';
+    
+    const storyInput = document.createElement('input');
+    storyInput.type = 'hidden';
+    storyInput.name = 'story_id';
+    storyInput.value = storyId;
+    form.appendChild(storyInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+}
+
+async function analyzeStory(storyId) {
+    try {
+        showLoading('Analyzing Story Quality...');
+        
+        // Use sync endpoint for analysis
+        const analyzeResponse = await fetch(`/sync/stories/${storyId}/analyze`, {
+            method: 'POST'
+        });
+        
+        if (!analyzeResponse.ok) {
+            throw new Error('Failed to analyze story');
+        }
+        
+        // The analysis response already contains the data
+        const analysis = await analyzeResponse.json();
+        
+        hideLoading();
+        
+        // Show results in modal
+        const modalBody = document.getElementById('analysisModalBody');
+        modalBody.innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Overall Quality Score</h6>
+                    <div class="progress mb-3">
+                        <div class="progress-bar ${getScoreColor(analysis.analysis_overall)}" 
+                             style="width: ${analysis.analysis_overall || 0}%">
+                            ${analysis.analysis_overall || 0}%
+                        </div>
+                    </div>
+                    
+                    <h6>Detailed Scores</h6>
+                    <ul class="list-group">
+                        <li class="list-group-item d-flex justify-content-between">
+                            Clarity: <span class="badge bg-primary">${analysis.clarity_score || 'N/A'}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            Completeness: <span class="badge bg-primary">${analysis.completeness_score || 'N/A'}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            Testability: <span class="badge bg-primary">${analysis.testability_score || 'N/A'}</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Suggestions</h6>
+                    <div class="alert alert-info">
+                        ${analysis.suggestions || 'No suggestions available'}
+                    </div>
+                    
+                    <h6>Issues Found</h6>
+                    <div class="alert alert-warning">
+                        ${analysis.issues_found || 'No issues found'}
+                    </div>
+                </div>
+            </div>
+            
+            ${analysis.invest_total_score ? `
+            <hr>
+            <div class="row">
+                <div class="col-md-12">
+                    <h6><i class="fas fa-star me-2"></i>INVEST Criteria Analysis</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <div class="text-center">
+                                <div class="progress mx-auto mb-2" style="width: 60px; height: 60px;">
+                                    <div class="progress-bar bg-primary" style="width: ${(analysis.invest_total_score * 20) || 0}%"></div>
+                                </div>
+                                <h5>${analysis.invest_total_score ? parseFloat(analysis.invest_total_score).toFixed(1) : '0.0'}/5</h5>
+                                <small class="text-muted">INVEST Score</small>
+                            </div>
+                        </div>
+                        <div class="col-md-10">
+                            <div class="row">
+                                <div class="col-md-2">
+                                    <small>Independent</small>
+                                    <div class="progress mb-1" style="height: 15px;">
+                                        <div class="progress-bar bg-info" style="width: ${(analysis.independent_score * 20) || 0}%">
+                                            ${analysis.independent_score || 0}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <small>Negotiable</small>
+                                    <div class="progress mb-1" style="height: 15px;">
+                                        <div class="progress-bar bg-success" style="width: ${(analysis.negotiable_score * 20) || 0}%">
+                                            ${analysis.negotiable_score || 0}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <small>Valuable</small>
+                                    <div class="progress mb-1" style="height: 15px;">
+                                        <div class="progress-bar bg-warning" style="width: ${(analysis.valuable_score * 20) || 0}%">
+                                            ${analysis.valuable_score || 0}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <small>Estimable</small>
+                                    <div class="progress mb-1" style="height: 15px;">
+                                        <div class="progress-bar bg-primary" style="width: ${(analysis.estimable_score * 20) || 0}%">
+                                            ${analysis.estimable_score || 0}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <small>Small</small>
+                                    <div class="progress mb-1" style="height: 15px;">
+                                        <div class="progress-bar bg-secondary" style="width: ${(analysis.small_score * 20) || 0}%">
+                                            ${analysis.small_score || 0}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <small>Testable</small>
+                                    <div class="progress mb-1" style="height: 15px;">
+                                        <div class="progress-bar bg-danger" style="width: ${(analysis.testable_score * 20) || 0}%">
+                                            ${analysis.testable_score || 0}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    ${analysis.penalty_reason ? `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Score Penalty:</strong> ${analysis.penalty_reason}
+                    </div>
+                    ` : ''}
+                    
+                    ${!analysis.has_acceptance_criteria ? `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-times-circle me-2"></i>
+                        <strong>Missing Acceptance Criteria:</strong> This story lacks clear acceptance criteria, limiting its INVEST score to a maximum of 2.
+                    </div>
+                    ` : ''}
+                </div>
+            </div>
+            ` : ''}
+        `;
+        
+        $('#analysisModal').modal('show');
+        
+    } catch (error) {
+        hideLoading();
+        console.error('Error analyzing story:', error);
+        alert('Error analyzing story: ' + error.message);
+    }
+}
+
+async function viewStory(storyId) {
+    try {
+        showLoading('Loading story details...');
+        
+        const response = await fetch(`/sync/stories/${storyId}`);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const story = await response.json();
+        
+        hideLoading();
+        
+        const modalBody = document.getElementById('storyModalBody');
+        modalBody.innerHTML = `
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="mb-3">
+                        <h6><i class="fas fa-heading me-2"></i>Title</h6>
+                        <p class="border p-2 bg-light">${story.title || 'No title available'}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6><i class="fas fa-align-left me-2"></i>Description</h6>
+                        <p class="border p-2 bg-light" style="max-height: 200px; overflow-y: auto;">${story.description || 'No description available'}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6><i class="fas fa-check-circle me-2"></i>Acceptance Criteria</h6>
+                        <p class="border p-2 bg-light" style="max-height: 150px; overflow-y: auto;">${story.acceptance_criteria || 'No acceptance criteria specified'}</p>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-tag me-2"></i>Work Item Type</h6>
+                            <span class="badge bg-primary">${story.work_item_type || 'Unknown'}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-project-diagram me-2"></i>Project ID</h6>
+                            <span class="badge bg-secondary">${story.project_id || 'Unknown'}</span>
+                        </div>
+                    </div>
+                    
+                    ${story.state ? `
+                    <div class="mt-3">
+                        <h6><i class="fas fa-info-circle me-2"></i>State</h6>
+                        <span class="badge bg-info">${story.state}</span>
+                    </div>
+                    ` : ''}
+                    
+                    ${story.url ? `
+                    <div class="mt-3">
+                        <h6><i class="fas fa-link me-2"></i>ADO Link</h6>
+                        <a href="${story.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-external-link-alt me-1"></i>Open in ADO
+                        </a>
+                    </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+        
+        $('#storyModal').modal('show');
+    } catch (error) {
+        hideLoading();
+        console.error('Error loading story details:', error);
+        alert(`Error loading story details: ${error.message}`);
+    }
+}
+
+async function reprocessStory(storyId) {
+    if (!confirm('This will regenerate NFRs, test cases, and analysis for this story. Continue?')) {
+        return;
+    }
+    
+    try {
+        showLoading();
+        
+        // Reprocess analysis
+        await fetch(`/stories/${storyId}/analyze`, { method: 'POST' });
+        
+        // Regenerate NFRs
+        await fetch(`/stories/${storyId}/nfr`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ regenerate: true })
+        });
+        
+        // Regenerate test cases
+        await fetch(`/stories/${storyId}/test-cases`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ regenerate: true })
+        });
+        
+        hideLoading();
+        alert('Story reprocessed successfully!');
+        
+    } catch (error) {
+        hideLoading();
+        console.error('Error reprocessing story:', error);
+        alert('Error reprocessing story: ' + error.message);
+    }
+}
+
+async function bulkProcess() {
+    if (!confirm('This will process all visible stories. This may take a while. Continue?')) {
+        return;
+    }
+    
+    showLoading();
+    
+    const rows = document.querySelectorAll('tbody tr');
+    let processed = 0;
+    
+    for (const row of rows) {
+        const storyId = row.cells[0].textContent;
+        
+        try {
+            // Process each story
+            await fetch(`/stories/${storyId}/analyze`, { method: 'POST' });
+            await fetch(`/stories/${storyId}/nfr`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ regenerate: false })
+            });
+            await fetch(`/stories/${storyId}/test-cases`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ regenerate: false })
+            });
+            
+            processed++;
+            
+            // Small delay to avoid overwhelming the server
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+        } catch (error) {
+            console.error(`Error processing story ${storyId}:`, error);
+        }
+    }
+    
+    hideLoading();
+    alert(`Bulk processing completed! Processed ${processed} stories.`);
+}
+
+async function syncStories() {
+    try {
+        showLoading();
+        
+        const response = await fetch('/sync/stories', { method: 'POST' });
+        
+        if (!response.ok) {
+            throw new Error('Failed to sync stories');
+        }
+        
+        hideLoading();
+        alert('Stories synced successfully!');
+        location.reload();
+        
+    } catch (error) {
+        hideLoading();
+        console.error('Error syncing stories:', error);
+        alert('Error syncing stories: ' + error.message);
+    }
+}
+
+function getScoreColor(score) {
+    if (score >= 80) return 'bg-success';
+    if (score >= 60) return 'bg-warning';
+    return 'bg-danger';
+}
+
+function changeProject() {
+    const projectId = document.getElementById('projectSelect').value;
+    showLoading('Loading project stories...');
+    window.location.href = `/web/stories?project_id=${projectId}`;
+}
+
+// Load project counts dynamically
+async function loadProjectCounts() {
+    try {
+        const response = await fetch('/sync/projects-with-counts');
+        const data = await response.json();
+        const projects = data.projects || [];
+        
+        const select = document.getElementById('projectSelect');
+        const currentValue = select.value;
+        
+        // Update options with real counts
+        select.innerHTML = '';
+        projects.forEach(project => {
+            const option = document.createElement('option');
+            option.value = project.id;
+            option.textContent = `${project.name} (${project.story_count} stories)`;
+            if (project.id == currentValue) {
+                option.selected = true;
+            }
+            select.appendChild(option);
+        });
+        
+    } catch (error) {
+        console.error('Error loading project counts:', error);
+    }
+}
+
+// Initialize project counts on page load
+$(document).ready(function() {
+    loadProjectCounts();
+});
+
+function refreshStories() {
+    location.reload();
+}
+
+function showLoading(message = 'Processing...') {
+    // Enhanced loading indicator with message
+    const loadingDiv = document.createElement('div');
+    loadingDiv.id = 'loading-indicator';
+    loadingDiv.innerHTML = `
+        <div class="position-fixed top-50 start-50 translate-middle text-center" style="z-index: 9999; background: rgba(255,255,255,0.9); padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <div class="spinner-border text-primary mb-2" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <div class="text-primary">${message}</div>
+            <small class="text-muted">This may take a few moments with LLM processing...</small>
+        </div>
+    `;
+    document.body.appendChild(loadingDiv);
+}
+
+function hideLoading() {
+    const loadingDiv = document.getElementById('loading-indicator');
+    if (loadingDiv) {
+        loadingDiv.remove();
+    }
+}
+</script>
+{% endblock %}

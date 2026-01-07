@@ -1,0 +1,1 @@
+# Infrastructure layer - ADO/Ollama clients, ORM/DB, fila/timers

@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Results - Cognisys{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+    <h1 class="h2">Analysis Results</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="/web/analysis" class="btn btn-sm btn-outline-secondary me-2">
+            <i class="fas fa-arrow-left"></i> Back to Analysis
+        </a>
+        <button type="button" class="btn btn-sm btn-warning" onclick="reanalyze()">
+            <i class="fas fa-sync-alt"></i> Re-analyze
+        </button>
+    </div>
+</div>
+
+<!-- Overall Score -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card story-card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Overall Quality Score for Story #{{ story_id }}
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if analysis %}
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="progress mx-auto mb-2" style="width: 100px; height: 100px;">
+                                <div class="progress-bar {{ 'bg-success' if analysis.analysis_overall >= 80 else 'bg-warning' if analysis.analysis_overall >= 60 else 'bg-danger' }}" 
+                                     style="width: {{ analysis.analysis_overall or 0 }}%">
+                                </div>
+                            </div>
+                            <h3>{{ analysis.analysis_overall or 0 }}%</h3>
+                            <small class="text-muted">Overall Score</small>
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <h6>Clarity</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-info" style="width: {{ analysis.clarity_score or 0 }}%">
+                                        {{ analysis.clarity_score or 0 }}%
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <h6>Completeness</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-success" style="width: {{ analysis.completeness_score or 0 }}%">
+                                        {{ analysis.completeness_score or 0 }}%
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <h6>Testability</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-primary" style="width: {{ analysis.testability_score or 0 }}%">
+                                        {{ analysis.testability_score or 0 }}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- INVEST Scores Section -->
+                {% if analysis.invest_total_score %}
+                <hr class="my-4">
+                <div class="row">
+                    <div class="col-md-12">
+                        <h5 class="mb-3">
+                            <i class="fas fa-star me-2"></i>
+                            INVEST Criteria Analysis
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-2">
+                                <div class="text-center">
+                                    <div class="progress mx-auto mb-2" style="width: 60px; height: 60px;">
+                                        <div class="progress-bar bg-primary" style="width: {{ (analysis.invest_total_score * 20) or 0 }}%"></div>
+                                    </div>
+                                    <h5>{{ "%.1f" | format(analysis.invest_total_score) or 0 }}/5</h5>
+                                    <small class="text-muted">INVEST Score</small>
+                                </div>
+                            </div>
+                            <div class="col-md-10">
+                                <div class="row">
+                                    <div class="col-md-2">
+                                        <h6>Independent</h6>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-info" style="width: {{ (analysis.independent_score * 20) or 0 }}%">
+                                                {{ analysis.independent_score or 0 }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <h6>Negotiable</h6>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-success" style="width: {{ (analysis.negotiable_score * 20) or 0 }}%">
+                                                {{ analysis.negotiable_score or 0 }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <h6>Valuable</h6>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-warning" style="width: {{ (analysis.valuable_score * 20) or 0 }}%">
+                                                {{ analysis.valuable_score or 0 }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <h6>Estimable</h6>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-primary" style="width: {{ (analysis.estimable_score * 20) or 0 }}%">
+                                                {{ analysis.estimable_score or 0 }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <h6>Small</h6>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-secondary" style="width: {{ (analysis.small_score * 20) or 0 }}%">
+                                                {{ analysis.small_score or 0 }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <h6>Testable</h6>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-danger" style="width: {{ (analysis.testable_score * 20) or 0 }}%">
+                                                {{ analysis.testable_score or 0 }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if analysis.penalty_reason %}
+                        <div class="alert alert-warning mt-3">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Score Penalty Applied:</strong> {{ analysis.penalty_reason }}
+                        </div>
+                        {% endif %}
+                        
+                        {% if not analysis.has_acceptance_criteria %}
+                        <div class="alert alert-danger mt-3">
+                            <i class="fas fa-times-circle me-2"></i>
+                            <strong>Missing Acceptance Criteria:</strong> This story lacks clear acceptance criteria, which limits its INVEST score to a maximum of 2.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+                    <h5>No Analysis Available</h5>
+                    <p class="text-muted">Analysis data not found for this story.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Results -->
+{% if analysis %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>
+                    Suggestions for Improvement
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if analysis.suggestions %}
+                <div class="alert alert-info">
+                    {{ analysis.suggestions }}
+                </div>
+                {% else %}
+                <p class="text-muted">No suggestions available.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Issues Found
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if analysis.issues_found %}
+                <div class="alert alert-warning">
+                    {{ analysis.issues_found }}
+                </div>
+                {% else %}
+                <div class="alert alert-success">
+                    No significant issues found!
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Analysis Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Model Used:</strong> {{ analysis.model_version or 'Unknown' }}<br>
+                        <strong>Analysis Date:</strong> {{ analysis.analyzed_at.strftime('%Y-%m-%d %H:%M') if analysis.analyzed_at else 'Unknown' }}<br>
+                        <strong>Processing Time:</strong> {{ analysis.processing_time_ms or 'N/A' }}ms
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Story ID:</strong> {{ story_id }}<br>
+                        <strong>Analysis ID:</strong> {{ analysis.id if analysis.id else 'N/A' }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-rocket me-2"></i>
+                    Next Steps
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-success" onclick="generateNFR()">
+                        <i class="fas fa-shield-alt"></i> Generate NFRs
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="generateTestCases()">
+                        <i class="fas fa-vial"></i> Generate Test Cases
+                    </button>
+                    <a href="/web/stories" class="btn btn-secondary">
+                        <i class="fas fa-book"></i> Back to Stories
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function reanalyze() {
+    if (confirm('Are you sure you want to re-analyze this story?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/web/analysis/story';
+        
+        const storyInput = document.createElement('input');
+        storyInput.type = 'hidden';
+        storyInput.name = 'story_id';
+        storyInput.value = '{{ story_id }}';
+        form.appendChild(storyInput);
+        
+        document.body.appendChild(form);
+        showLoading();
+        form.submit();
+    }
+}
+
+function generateNFR() {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/web/nfr/generate';
+    
+    const storyInput = document.createElement('input');
+    storyInput.type = 'hidden';
+    storyInput.name = 'story_id';
+    storyInput.value = '{{ story_id }}';
+    form.appendChild(storyInput);
+    
+    document.body.appendChild(form);
+    showLoading();
+    form.submit();
+}
+
+function generateTestCases() {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/web/test-cases/generate';
+    
+    const storyInput = document.createElement('input');
+    storyInput.type = 'hidden';
+    storyInput.name = 'story_id';
+    storyInput.value = '{{ story_id }}';
+    form.appendChild(storyInput);
+    
+    document.body.appendChild(form);
+    showLoading();
+    form.submit();
+}
+
+function showLoading() {
+    console.log("Loading...");
+}
+</script>
+{% endblock %}

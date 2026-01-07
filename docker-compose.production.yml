@@ -1,0 +1,167 @@
+# Docker Compose for Production Deployment
+version: '3.8'
+
+services:
+  ado-sync-analyzer:
+    image: your-registry/ado-sync-analyzer:v2
+    container_name: ado-sync-analyzer-v2
+    ports:
+      - "8000:8000"  # API
+      - "8001:8001"  # Metrics
+    environment:
+      # Core Configuration
+      - ENVIRONMENT=production
+      - API_VERSION=v2
+      - LOG_LEVEL=INFO
+      
+      # Database
+      - DATABASE_URL=sqlite:///app/data/ado_analyzer.db
+      
+      # LLM Configuration
+      - LLM_MODEL_PATH=/app/gguf/llama-3.2-1b-instruct-q4_k_m.gguf
+      - LLM_CONTEXT_LENGTH=4096
+      - LLM_PRELOAD_MODEL=true
+      - LLM_CACHE_ENABLED=true
+      
+      # New Features
+      - NFR_ENABLED=true
+      - TEST_CASE_ENABLED=true
+      - FEATURE_WEB_INTERFACE=true
+      
+      # Performance
+      - WORKERS=1
+      - MAX_CONNECTIONS=100
+      - CACHE_ENABLED=true
+      
+      # Monitoring
+      - METRICS_ENABLED=true
+      - METRICS_PORT=8001
+      - TRACING_ENABLED=true
+      
+      # Security
+      - SECRET_KEY=${SECRET_KEY:-change-this-in-production}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-change-this-32-char-key-prod}
+      
+      # INVEST Configuration
+      - INVEST_VALIDATION_ENABLED=true
+      - INVEST_WEIGHTS_INDEPENDENT=0.15
+      - INVEST_WEIGHTS_NEGOTIABLE=0.10
+      - INVEST_WEIGHTS_VALUABLE=0.20
+      - INVEST_WEIGHTS_ESTIMABLE=0.15
+      - INVEST_WEIGHTS_SMALL=0.15
+      - INVEST_WEIGHTS_TESTABLE=0.25
+      - INVEST_MAX_SCORE_WITHOUT_CRITERIA=2
+      - INVEST_ACCEPTANCE_CRITERIA_MIN_LENGTH=10
+      - INVEST_PENALTY_MULTIPLE_LOW_SCORES_THRESHOLD=3
+      - INVEST_PENALTY_LARGE_STORY_TITLE_LENGTH=100
+      - INVEST_ANALYSIS_TIMEOUT_SECONDS=60
+      - INVEST_FALLBACK_ENABLED=true
+
+      # Incremental Sync Configuration
+      - INCREMENTAL_SYNC_ENABLED=true
+      - INCREMENTAL_SYNC_FREQUENCY_MINUTES=30
+      - INCREMENTAL_SYNC_BATCH_SIZE=200
+      - INCREMENTAL_SYNC_MAX_RETRIES=5
+      - INCREMENTAL_SYNC_RETRY_DELAY_SECONDS=10
+      - INCREMENTAL_SYNC_CHANGE_DETECTION_SENSITIVITY=0.7
+      - INCREMENTAL_SYNC_HISTORY_RETENTION_DAYS=90
+      - INCREMENTAL_SYNC_MAX_ITEMS_PER_SYNC=2000
+      - INCREMENTAL_SYNC_PARALLEL_PROCESSING=true
+      - INCREMENTAL_SYNC_AUTO_FALLBACK_TO_FULL=true
+      
+    volumes:
+      # Persistent data
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./reports:/app/reports
+      - ./backups:/app/backups
+      
+      # LLM Model (mount your model file)
+      - ./gguf:/app/gguf
+      
+      # Configuration (optional)
+      - ./.env.production:/app/.env
+      
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+    
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '2.0'
+        reservations:
+          memory: 2G
+          cpus: '1.0'
+    
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+    depends_on:
+      - ado-sync-analyzer
+
+  # Grafana for visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+  # Nginx reverse proxy (optional)
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    restart: unless-stopped
+    depends_on:
+      - ado-sync-analyzer
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  default:
+    name: ado-analyzer-network

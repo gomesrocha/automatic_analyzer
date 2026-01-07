@@ -1,0 +1,193 @@
+version: '3.8'
+
+services:
+  ado-sync-analyzer:
+    build: .
+    ports:
+      - "8003:8000" # Main API port
+      - "8002:8001" # Metrics port
+    environment:
+      # Core Configuration
+      - ENVIRONMENT=dev
+      - API_VERSION=v2
+      - DATABASE_URL=sqlite:///./data/ado_analyzer.db
+      - LOG_LEVEL=INFO
+      - SECRET_KEY=dev-secret-key-change-in-production
+      - ALLOW_ORIGINS=["*"]
+
+      # LLM Configuration
+      - LLM_MODEL_PATH=/app/gguf/llama-3.2-1b-instruct-q4_k_m.gguf
+      - LLM_CONTEXT_LENGTH=4096
+      - LLM_THREADS=4
+      - LLM_CACHE_ENABLED=true
+      - LLM_PRELOAD_MODEL=true
+      - LLM_MEMORY_LIMIT_GB=4.0
+      - LLM_GPU_LAYERS=0
+      - LLM_BATCH_SIZE=512
+
+      # Reports Configuration
+      - REPORTS_OUTPUT_DIR=/app/reports
+      - REPORTS_ENABLE_BACKGROUND_GENERATION=true
+      - REPORTS_MAX_CONCURRENT_GENERATION=3
+      - REPORTS_DEFAULT_FORMAT=html
+      - REPORTS_CLEANUP_DAYS=7
+      - REPORTS_FILE_SIZE_LIMIT_MB=100
+
+      # Evolution Configuration
+      - EVOLUTION_COMPARISON_DAYS=30
+      - EVOLUTION_SIGNIFICANT_CHANGE=1.0
+      - EVOLUTION_MAX_VERSIONS_PER_STORY=50
+      - EVOLUTION_ENABLE_AUTOMATIC_CLEANUP=true
+      - EVOLUTION_CLEANUP_INTERVAL_HOURS=24
+
+      # Background Tasks Configuration
+      - BACKGROUND_TASKS_MAX_CONCURRENT=5
+      - BACKGROUND_TASKS_CLEANUP_INTERVAL_HOURS=6
+      - BACKGROUND_TASKS_MAX_AGE_HOURS=72
+
+      # Cache Configuration
+      - CACHE_ENABLED=true
+      - CACHE_TYPE=memory
+      - CACHE_MAX_SIZE_MB=256
+      - CACHE_DEFAULT_TTL_SECONDS=3600
+
+      # Migration Configuration
+      - MIGRATION_AUTO_RUN=true
+      - MIGRATION_BACKUP_ENABLED=true
+      - MIGRATION_BACKUP_DIR=/app/backups
+
+      # Monitoring Configuration
+      - MONITORING_HEALTH_CHECK_INTERVAL_SECONDS=30
+      - MONITORING_METRICS_COLLECTION_INTERVAL_SECONDS=15
+      - MONITORING_ENABLE_DETAILED_LOGGING=false
+
+      # INVEST Configuration
+      - INVEST_VALIDATION_ENABLED=true
+      - INVEST_WEIGHTS_INDEPENDENT=0.15
+      - INVEST_WEIGHTS_NEGOTIABLE=0.10
+      - INVEST_WEIGHTS_VALUABLE=0.20
+      - INVEST_WEIGHTS_ESTIMABLE=0.15
+      - INVEST_WEIGHTS_SMALL=0.15
+      - INVEST_WEIGHTS_TESTABLE=0.25
+      - INVEST_MAX_SCORE_WITHOUT_CRITERIA=2
+      - INVEST_ACCEPTANCE_CRITERIA_MIN_LENGTH=10
+      - INVEST_PENALTY_MULTIPLE_LOW_SCORES_THRESHOLD=3
+      - INVEST_PENALTY_LARGE_STORY_TITLE_LENGTH=100
+      - INVEST_ANALYSIS_TIMEOUT_SECONDS=60
+      - INVEST_FALLBACK_ENABLED=true
+
+      # Incremental Sync Configuration
+      - INCREMENTAL_SYNC_ENABLED=true
+      - INCREMENTAL_SYNC_FREQUENCY_MINUTES=15
+      - INCREMENTAL_SYNC_BATCH_SIZE=100
+      - INCREMENTAL_SYNC_MAX_RETRIES=3
+      - INCREMENTAL_SYNC_RETRY_DELAY_SECONDS=5
+      - INCREMENTAL_SYNC_CHANGE_DETECTION_SENSITIVITY=0.8
+      - INCREMENTAL_SYNC_HISTORY_RETENTION_DAYS=30
+      - INCREMENTAL_SYNC_MAX_ITEMS_PER_SYNC=1000
+      - INCREMENTAL_SYNC_PARALLEL_PROCESSING=true
+      - INCREMENTAL_SYNC_AUTO_FALLBACK_TO_FULL=true
+
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./gguf:/app/gguf:ro # Mount GGUF models directory (read-only)
+      - ./reports:/app/reports # Reports output directory
+      - ./backups:/app/backups # Migration backups
+      - ./cache:/app/cache # Cache directory (if using file-based cache)
+
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s # Longer start period for LLM initialization
+
+    # Resource limits for better container management
+    deploy:
+      resources:
+        limits:
+          memory: 6G # Increased for LLM
+          cpus: '4.0'
+        reservations:
+          memory: 2G
+          cpus: '1.0'
+
+  # Optional: PostgreSQL for production-like setup
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=ado_analyzer
+      - POSTGRES_USER=ado_user
+      - POSTGRES_PASSWORD=ado_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ado_user -d ado_analyzer" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    profiles:
+      - postgres
+
+  # Optional: Redis for caching
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    profiles:
+      - redis
+      - production
+
+  # Optional: Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  # Optional: Grafana for metrics visualization
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:

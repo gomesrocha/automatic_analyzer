@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}NFR Results - Cognisys{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+    <h1 class="h2">NFR Generation Results</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="/web/nfr" class="btn btn-sm btn-outline-secondary me-2">
+            <i class="fas fa-arrow-left"></i> Back to Generator
+        </a>
+        <button type="button" class="btn btn-sm btn-success" onclick="regenerateNFR()">
+            <i class="fas fa-sync-alt"></i> Regenerate
+        </button>
+    </div>
+</div>
+
+<!-- Summary Card -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card nfr-card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Summary for Story #{{ story_id }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <h4>{{ summary.total_nfrs }}</h4>
+                        <small class="text-muted">Total NFRs</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>{{ summary.categories|length }}</h4>
+                        <small class="text-muted">Categories</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>{{ summary.priority_distribution.High or 0 }}</h4>
+                        <small class="text-muted">High Priority</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>{{ summary.has_metrics }}</h4>
+                        <small class="text-muted">With Metrics</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- NFRs List -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>
+                    Generated Non-Functional Requirements
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if nfrs %}
+                {% for nfr in nfrs %}
+                <div class="card mb-3 border-start border-4 border-success">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="card-title">
+                                    <span class="badge bg-primary me-2">{{ nfr.category }}</span>
+                                    {% if nfr.priority %}
+                                    <span class="badge bg-{{ 'danger' if nfr.priority == 'High' else 'warning' if nfr.priority == 'Medium' else 'secondary' }}">
+                                        {{ nfr.priority }}
+                                    </span>
+                                    {% endif %}
+                                </h6>
+                                <p class="card-text">{{ nfr.requirement }}</p>
+                                {% if nfr.metric %}
+                                <small class="text-muted">
+                                    <i class="fas fa-ruler me-1"></i>
+                                    Metric: {{ nfr.metric }}
+                                </small>
+                                {% endif %}
+                            </div>
+                            <div class="text-muted">
+                                <small>
+                                    <i class="fas fa-robot me-1"></i>
+                                    {{ nfr.model_version or 'AI Generated' }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-shield-alt fa-3x text-muted mb-3"></i>
+                    <h5>No NFRs Generated</h5>
+                    <p class="text-muted">Try generating NFRs for a different story or check the story content.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function regenerateNFR() {
+    if (confirm('Are you sure you want to regenerate NFRs? This will replace existing ones.')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/web/nfr/generate';
+        
+        const storyInput = document.createElement('input');
+        storyInput.type = 'hidden';
+        storyInput.name = 'story_id';
+        storyInput.value = '{{ story_id }}';
+        form.appendChild(storyInput);
+        
+        const regenerateInput = document.createElement('input');
+        regenerateInput.type = 'hidden';
+        regenerateInput.name = 'regenerate';
+        regenerateInput.value = 'true';
+        form.appendChild(regenerateInput);
+        
+        document.body.appendChild(form);
+        showLoading();
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

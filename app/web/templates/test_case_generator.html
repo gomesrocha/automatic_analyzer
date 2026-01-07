@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Test Case Generator - Cognisys{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+    <h1 class="h2">Test Case Generator</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card test-case-card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-vial me-2"></i>
+                    Generate Test Cases
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/web/test-cases/generate" onsubmit="showLoading()">
+                    <div class="mb-3">
+                        <label for="story_id" class="form-label">Story ID</label>
+                        <input type="number" class="form-control" id="story_id" name="story_id" required>
+                        <div class="form-text">Enter the ID of the story to generate test cases for</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="test_types" class="form-label">Test Types (Optional)</label>
+                        <input type="text" class="form-control" id="test_types" name="test_types" 
+                               placeholder="Positive, Negative, Edge">
+                        <div class="form-text">Comma-separated list of test types to generate</div>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="regenerate" name="regenerate">
+                        <label class="form-check-label" for="regenerate">
+                            Force regenerate (ignore existing test cases)
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-magic"></i> Generate Test Cases
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Test Types</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check-circle text-success"></i> Positive Tests</li>
+                    <li><i class="fas fa-times-circle text-danger"></i> Negative Tests</li>
+                    <li><i class="fas fa-exclamation-triangle text-warning"></i> Edge Cases</li>
+                    <li><i class="fas fa-shield-alt text-info"></i> Security Tests</li>
+                    <li><i class="fas fa-tachometer-alt text-primary"></i> Performance Tests</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-outline-primary btn-sm mb-2" onclick="fillExample()">
+                    <i class="fas fa-lightbulb"></i> Load Example
+                </button>
+                <br>
+                <a href="/web/stories" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-book"></i> Browse Stories
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillExample() {
+    document.getElementById('story_id').value = '123';
+    document.getElementById('test_types').value = 'Positive, Negative';
+}
+</script>
+{% endblock %}
