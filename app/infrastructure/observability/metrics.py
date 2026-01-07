@@ -1125,8 +1125,8 @@ def get_metrics_summary() -> Dict[str, any]:
                 }
     
     return summary
-# INVES
-T Analysis Metrics
+
+# INVEST Analysis Metrics
 invest_analysis_requests_total = Counter(
     'invest_analysis_requests_total',
     'Total number of INVEST analysis requests',

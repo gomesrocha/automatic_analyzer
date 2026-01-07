@@ -881,7 +881,7 @@ if config_warnings:
             "max_items_per_sync": self.incremental_sync_max_items_per_sync,
             "parallel_processing": self.incremental_sync_parallel_processing,
             "auto_fallback_to_full": self.incremental_sync_auto_fallback_to_full
-        }n 0 and 1")
+        }
         return v
     
     def get_invest_weights(self) -> Dict[str, float]:
