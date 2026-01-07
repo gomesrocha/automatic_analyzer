@@ -337,7 +337,7 @@ async def analyze_story_web(
         # Use simple endpoint for analysis
         import httpx
         async with httpx.AsyncClient() as client:
-            response = await client.post(f"http://localhost:8000/sync/stories/{story_id}/analyze")
+            response = await client.post(f\"http://localhost:8000/api/stories/{story_id}/analyze\", json={\n                \"force_invest_analysis\": True\n            })
             
             if response.status_code != 200:
                 raise Exception(f"Analysis failed: {response.text}")

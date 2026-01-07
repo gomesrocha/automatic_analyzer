@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Analysis Results - Cognisys{% endblock %}
+{% block title %}Analysis Results - ADO Analyzer{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
@@ -15,18 +15,112 @@
     </div>
 </div>
 
-<!-- Overall Score -->
+<!-- Analysis Results -->
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="card story-card">
             <div class="card-header">
                 <h5 class="mb-0">
-                    <i class="fas fa-chart-pie me-2"></i>
-                    Overall Quality Score for Story #{{ story_id }}
+                    <i class="fas fa-star me-2"></i>
+                    INVEST Analysis Results for Story #{{ story_id }}
                 </h5>
             </div>
             <div class="card-body">
                 {% if analysis %}
+                
+                <!-- INVEST Scores Section (Primary) -->
+                {% if analysis.invest_total_score %}
+                <div class="row">
+                    <div class="col-md-2">
+                        <div class="text-center">
+                            <div class="progress mx-auto mb-2" style="width: 80px; height: 80px; border-radius: 50%; position: relative; background: #e9ecef;">
+                                <div class="progress-bar bg-primary" 
+                                     style="width: {{ (analysis.invest_total_score * 20) or 0 }}%; height: 100%; border-radius: 50%;">
+                                </div>
+                                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; color: #495057;">
+                                    {{ "%.1f" | format(analysis.invest_total_score) or 0 }}/5
+                                </div>
+                            </div>
+                            <small class="text-muted">INVEST Score</small>
+                        </div>
+                    </div>
+                    <div class="col-md-10">
+                        <div class="row">
+                            <div class="col-md-2">
+                                <h6><span class="badge bg-info">I</span> Independent</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-info" style="width: {{ (analysis.independent_score * 20) or 0 }}%">
+                                        {{ analysis.independent_score or 0 }}/5
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <h6><span class="badge bg-success">N</span> Negotiable</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-success" style="width: {{ (analysis.negotiable_score * 20) or 0 }}%">
+                                        {{ analysis.negotiable_score or 0 }}/5
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <h6><span class="badge bg-warning">V</span> Valuable</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-warning" style="width: {{ (analysis.valuable_score * 20) or 0 }}%">
+                                        {{ analysis.valuable_score or 0 }}/5
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <h6><span class="badge bg-primary">E</span> Estimable</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-primary" style="width: {{ (analysis.estimable_score * 20) or 0 }}%">
+                                        {{ analysis.estimable_score or 0 }}/5
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <h6><span class="badge bg-secondary">S</span> Small</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-secondary" style="width: {{ (analysis.small_score * 20) or 0 }}%">
+                                        {{ analysis.small_score or 0 }}/5
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <h6><span class="badge bg-danger">T</span> Testable</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-danger" style="width: {{ (analysis.testable_score * 20) or 0 }}%">
+                                        {{ analysis.testable_score or 0 }}/5
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if analysis.penalty_reason %}
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Score Penalty Applied:</strong> {{ analysis.penalty_reason }}
+                </div>
+                {% endif %}
+                
+                {% if not analysis.has_acceptance_criteria %}
+                <div class="alert alert-danger mt-3">
+                    <i class="fas fa-times-circle me-2"></i>
+                    <strong>Missing Acceptance Criteria:</strong> This story lacks clear acceptance criteria, which limits its INVEST score.
+                </div>
+                {% endif %}
+                
+                {% else %}
+                <!-- Fallback to legacy scores if INVEST not available -->
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Legacy Analysis:</strong> This story was analyzed using the previous scoring system. 
+                    <button class="btn btn-sm btn-primary ms-2" onclick="upgradeToInvest()">
+                        <i class="fas fa-sync"></i> Upgrade to INVEST
+                    </button>
+                </div>
                 <div class="row">
                     <div class="col-md-3">
                         <div class="text-center">
@@ -36,7 +130,7 @@
                                 </div>
                             </div>
                             <h3>{{ analysis.analysis_overall or 0 }}%</h3>
-                            <small class="text-muted">Overall Score</small>
+                            <small class="text-muted">Legacy Score</small>
                         </div>
                     </div>
                     <div class="col-md-9">
@@ -68,101 +162,12 @@
                         </div>
                     </div>
                 </div>
-                
-                <!-- INVEST Scores Section -->
-                {% if analysis.invest_total_score %}
-                <hr class="my-4">
-                <div class="row">
-                    <div class="col-md-12">
-                        <h5 class="mb-3">
-                            <i class="fas fa-star me-2"></i>
-                            INVEST Criteria Analysis
-                        </h5>
-                        <div class="row">
-                            <div class="col-md-2">
-                                <div class="text-center">
-                                    <div class="progress mx-auto mb-2" style="width: 60px; height: 60px;">
-                                        <div class="progress-bar bg-primary" style="width: {{ (analysis.invest_total_score * 20) or 0 }}%"></div>
-                                    </div>
-                                    <h5>{{ "%.1f" | format(analysis.invest_total_score) or 0 }}/5</h5>
-                                    <small class="text-muted">INVEST Score</small>
-                                </div>
-                            </div>
-                            <div class="col-md-10">
-                                <div class="row">
-                                    <div class="col-md-2">
-                                        <h6>Independent</h6>
-                                        <div class="progress mb-2">
-                                            <div class="progress-bar bg-info" style="width: {{ (analysis.independent_score * 20) or 0 }}%">
-                                                {{ analysis.independent_score or 0 }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <h6>Negotiable</h6>
-                                        <div class="progress mb-2">
-                                            <div class="progress-bar bg-success" style="width: {{ (analysis.negotiable_score * 20) or 0 }}%">
-                                                {{ analysis.negotiable_score or 0 }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <h6>Valuable</h6>
-                                        <div class="progress mb-2">
-                                            <div class="progress-bar bg-warning" style="width: {{ (analysis.valuable_score * 20) or 0 }}%">
-                                                {{ analysis.valuable_score or 0 }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <h6>Estimable</h6>
-                                        <div class="progress mb-2">
-                                            <div class="progress-bar bg-primary" style="width: {{ (analysis.estimable_score * 20) or 0 }}%">
-                                                {{ analysis.estimable_score or 0 }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <h6>Small</h6>
-                                        <div class="progress mb-2">
-                                            <div class="progress-bar bg-secondary" style="width: {{ (analysis.small_score * 20) or 0 }}%">
-                                                {{ analysis.small_score or 0 }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <h6>Testable</h6>
-                                        <div class="progress mb-2">
-                                            <div class="progress-bar bg-danger" style="width: {{ (analysis.testable_score * 20) or 0 }}%">
-                                                {{ analysis.testable_score or 0 }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        {% if analysis.penalty_reason %}
-                        <div class="alert alert-warning mt-3">
-                            <i class="fas fa-exclamation-triangle me-2"></i>
-                            <strong>Score Penalty Applied:</strong> {{ analysis.penalty_reason }}
-                        </div>
-                        {% endif %}
-                        
-                        {% if not analysis.has_acceptance_criteria %}
-                        <div class="alert alert-danger mt-3">
-                            <i class="fas fa-times-circle me-2"></i>
-                            <strong>Missing Acceptance Criteria:</strong> This story lacks clear acceptance criteria, which limits its INVEST score to a maximum of 2.
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
                 {% endif %}
+                
                 {% else %}
-                <div class="text-center py-4">
-                    <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
-                    <h5>No Analysis Available</h5>
-                    <p class="text-muted">Analysis data not found for this story.</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    No analysis data available.
                 </div>
                 {% endif %}
             </div>
@@ -170,7 +175,7 @@
     </div>
 </div>
 
-<!-- Detailed Results -->
+<!-- Analysis Details -->
 {% if analysis %}
 <div class="row">
     <div class="col-md-6">
@@ -178,17 +183,13 @@
             <div class="card-header">
                 <h5 class="mb-0">
                     <i class="fas fa-lightbulb me-2"></i>
-                    Suggestions for Improvement
+                    Analysis Insights
                 </h5>
             </div>
             <div class="card-body">
-                {% if analysis.suggestions %}
                 <div class="alert alert-info">
-                    {{ analysis.suggestions }}
+                    {{ analysis.suggestions or analysis.invest_analysis_text or 'Analysis completed successfully. Your story has been evaluated using INVEST criteria.' }}
                 </div>
-                {% else %}
-                <p class="text-muted">No suggestions available.</p>
-                {% endif %}
             </div>
         </div>
     </div>
@@ -197,45 +198,23 @@
         <div class="card">
             <div class="card-header">
                 <h5 class="mb-0">
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    Issues Found
+                    <i class="fas fa-tasks me-2"></i>
+                    Recommendations
                 </h5>
             </div>
             <div class="card-body">
-                {% if analysis.issues_found %}
-                <div class="alert alert-warning">
-                    {{ analysis.issues_found }}
-                </div>
-                {% else %}
-                <div class="alert alert-success">
-                    No significant issues found!
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mt-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-info-circle me-2"></i>
-                    Analysis Details
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <strong>Model Used:</strong> {{ analysis.model_version or 'Unknown' }}<br>
-                        <strong>Analysis Date:</strong> {{ analysis.analyzed_at.strftime('%Y-%m-%d %H:%M') if analysis.analyzed_at else 'Unknown' }}<br>
-                        <strong>Processing Time:</strong> {{ analysis.processing_time_ms or 'N/A' }}ms
-                    </div>
-                    <div class="col-md-6">
-                        <strong>Story ID:</strong> {{ story_id }}<br>
-                        <strong>Analysis ID:</strong> {{ analysis.id if analysis.id else 'N/A' }}
-                    </div>
+                <div class="alert alert-light">
+                    {% if analysis.issues_found %}
+                        {{ analysis.issues_found }}
+                    {% else %}
+                        <ul class="mb-0">
+                            <li>Ensure the story can be developed independently</li>
+                            <li>Verify the business value is clear to stakeholders</li>
+                            <li>Add specific acceptance criteria if missing</li>
+                            <li>Consider if the story is small enough for one sprint</li>
+                            <li>Make sure the story is testable with clear criteria</li>
+                        </ul>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -243,88 +222,36 @@
 </div>
 {% endif %}
 
-<!-- Quick Actions -->
-<div class="row mt-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-rocket me-2"></i>
-                    Next Steps
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="btn-group" role="group">
-                    <button type="button" class="btn btn-success" onclick="generateNFR()">
-                        <i class="fas fa-shield-alt"></i> Generate NFRs
-                    </button>
-                    <button type="button" class="btn btn-primary" onclick="generateTestCases()">
-                        <i class="fas fa-vial"></i> Generate Test Cases
-                    </button>
-                    <a href="/web/stories" class="btn btn-secondary">
-                        <i class="fas fa-book"></i> Back to Stories
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-{% endblock %}
-
-{% block scripts %}
 <script>
 function reanalyze() {
-    if (confirm('Are you sure you want to re-analyze this story?')) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = '/web/analysis/story';
-        
-        const storyInput = document.createElement('input');
-        storyInput.type = 'hidden';
-        storyInput.name = 'story_id';
-        storyInput.value = '{{ story_id }}';
-        form.appendChild(storyInput);
-        
-        document.body.appendChild(form);
-        showLoading();
-        form.submit();
+    if (confirm('Re-analyze this story? This will update the analysis results.')) {
+        // Redirect back to analysis page with story data
+        window.location.href = '/web/analysis';
     }
 }
 
-function generateNFR() {
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = '/web/nfr/generate';
-    
-    const storyInput = document.createElement('input');
-    storyInput.type = 'hidden';
-    storyInput.name = 'story_id';
-    storyInput.value = '{{ story_id }}';
-    form.appendChild(storyInput);
-    
-    document.body.appendChild(form);
-    showLoading();
-    form.submit();
-}
-
-function generateTestCases() {
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = '/web/test-cases/generate';
-    
-    const storyInput = document.createElement('input');
-    storyInput.type = 'hidden';
-    storyInput.name = 'story_id';
-    storyInput.value = '{{ story_id }}';
-    form.appendChild(storyInput);
-    
-    document.body.appendChild(form);
-    showLoading();
-    form.submit();
-}
-
-function showLoading() {
-    console.log("Loading...");
+function upgradeToInvest() {
+    if (confirm('Upgrade this analysis to use INVEST criteria? This will replace the current analysis.')) {
+        // Call API to upgrade analysis
+        fetch(`/api/stories/{{ story_id }}/analyze`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                force_invest_analysis: true
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert('Analysis upgraded to INVEST criteria!');
+            window.location.reload();
+        })
+        .catch(error => {
+            console.error('Error upgrading analysis:', error);
+            alert('Error upgrading analysis: ' + error.message);
+        });
+    }
 }
 </script>
 {% endblock %}

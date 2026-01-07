@@ -85,12 +85,12 @@ TRANSLATIONS = {
         # Analysis
         "story_analysis_title": "Análise de Qualidade da História",
         "analyze_story": "Analisar História",
-        "analysis_criteria": "Critérios de Análise",
+        "analysis_criteria": "Critérios INVEST",
         "clarity_readability": "Clareza e Legibilidade",
         "completeness": "Completude",
         "testability": "Testabilidade",
         "user_value": "Valor para o Usuário",
-        "technical_feasibility": "Viabilidade Técnica",
+        "technical_feasibility": "Viabilidade Técnica",\n        "independent": "Independente",\n        "negotiable": "Negociável", \n        "valuable": "Valioso",\n        "estimable": "Estimável",\n        "small": "Pequeno",\n        "testable": "Testável",\n        "invest_score": "Pontuação INVEST",
         
         # Results
         "nfr_results": "Resultados dos RNFs",
@@ -235,12 +235,12 @@ TRANSLATIONS = {
         # Analysis
         "story_analysis_title": "Analyze User Story Quality",
         "analyze_story": "Analyze Story",
-        "analysis_criteria": "Analysis Criteria",
+        "analysis_criteria": "INVEST Criteria",
         "clarity_readability": "Clarity & Readability",
         "completeness": "Completeness",
         "testability": "Testability",
         "user_value": "User Value",
-        "technical_feasibility": "Technical Feasibility",
+        "technical_feasibility": "Technical Feasibility",\n        "independent": "Independent",\n        "negotiable": "Negotiable", \n        "valuable": "Valuable",\n        "estimable": "Estimable",\n        "small": "Small",\n        "testable": "Testable",\n        "invest_score": "INVEST Score",
         
         # Results
         "nfr_results": "NFR Results",
