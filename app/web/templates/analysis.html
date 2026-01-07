@@ -1,75 +1,126 @@
 {% extends "base.html" %}
 
-{% block title %}Story Analysis - Cognisys{% endblock %}
+{% block title %}Story Analysis - ADO Analyzer{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
-    <h1 class="h2">Story Analysis</h1>
-</div>
-
-<div class="row">
-    <div class="col-md-8">
-        <div class="card story-card">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-search me-2"></i>
-                    Analyze User Story Quality
-                </h5>
-            </div>
-            <div class="card-body">
-                <form method="POST" action="/web/analysis/story" onsubmit="showLoading()">
-                    <div class="mb-3">
-                        <label for="story_id" class="form-label">Story ID</label>
-                        <input type="number" class="form-control" id="story_id" name="story_id" required>
-                        <div class="form-text">Enter the ID of the story to analyze</div>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-warning">
-                        <i class="fas fa-search"></i> Analyze Story
-                    </button>
-                </form>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-microscope me-2"></i>Story Analysis</h2>
             </div>
         </div>
     </div>
-    
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="mb-0">Analysis Criteria</h6>
-            </div>
-            <div class="card-body">
-                <ul class="list-unstyled">
-                    <li><i class="fas fa-eye text-primary"></i> Clarity & Readability</li>
-                    <li><i class="fas fa-check-circle text-success"></i> Completeness</li>
-                    <li><i class="fas fa-vial text-info"></i> Testability</li>
-                    <li><i class="fas fa-users text-warning"></i> User Value</li>
-                    <li><i class="fas fa-cogs text-secondary"></i> Technical Feasibility</li>
-                </ul>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-edit me-2"></i>
+                        Story Input
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="analysisForm">
+                        <div class="mb-3">
+                            <label for="storyTitle" class="form-label">Story Title</label>
+                            <input type="text" class="form-control" id="storyTitle" placeholder="Enter story title">
+                        </div>
+                        <div class="mb-3">
+                            <label for="storyDescription" class="form-label">Story Description</label>
+                            <textarea class="form-control" id="storyDescription" rows="6" 
+                                placeholder="As a [user type], I want [functionality] so that [benefit]..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="acceptanceCriteria" class="form-label">Acceptance Criteria</label>
+                            <textarea class="form-control" id="acceptanceCriteria" rows="4" 
+                                placeholder="Given [context], When [action], Then [outcome]..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-play me-2"></i>Analyze Story
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
         
-        <div class="card mt-3">
-            <div class="card-header">
-                <h6 class="mb-0">Quick Actions</h6>
-            </div>
-            <div class="card-body">
-                <button class="btn btn-outline-primary btn-sm mb-2" onclick="fillExample()">
-                    <i class="fas fa-lightbulb"></i> Load Example
-                </button>
-                <br>
-                <a href="/web/stories" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-book"></i> Browse Stories
-                </a>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-star me-2"></i>
+                        INVEST Criteria
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <div class="metric-item">
+                                <div class="metric-icon">
+                                    <span class="badge bg-info fs-6">I</span>
+                                </div>
+                                <div class="metric-label">Independent</div>
+                                <div class="metric-description">Can be developed independently of other stories</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="metric-item">
+                                <div class="metric-icon">
+                                    <span class="badge bg-success fs-6">N</span>
+                                </div>
+                                <div class="metric-label">Negotiable</div>
+                                <div class="metric-description">Details can be negotiated and refined</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="metric-item">
+                                <div class="metric-icon">
+                                    <span class="badge bg-warning fs-6">V</span>
+                                </div>
+                                <div class="metric-label">Valuable</div>
+                                <div class="metric-description">Provides clear value to users or business</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row text-center mt-3">
+                        <div class="col-md-4">
+                            <div class="metric-item">
+                                <div class="metric-icon">
+                                    <span class="badge bg-primary fs-6">E</span>
+                                </div>
+                                <div class="metric-label">Estimable</div>
+                                <div class="metric-description">Can be estimated for effort and complexity</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="metric-item">
+                                <div class="metric-icon">
+                                    <span class="badge bg-secondary fs-6">S</span>
+                                </div>
+                                <div class="metric-label">Small</div>
+                                <div class="metric-description">Small enough to complete in one iteration</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="metric-item">
+                                <div class="metric-icon">
+                                    <span class="badge bg-danger fs-6">T</span>
+                                </div>
+                                <div class="metric-label">Testable</div>
+                                <div class="metric-description">Has clear acceptance criteria for testing</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-info mt-3">
+                        <small>
+                            <i class="fas fa-info-circle me-1"></i>
+                            <strong>INVEST</strong> is a framework for writing good user stories. Each criterion is scored 1-5, with stories lacking acceptance criteria capped at score 2.
+                        </small>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-function fillExample() {
-    document.getElementById('story_id').value = '123';
-}
-</script>
 {% endblock %}

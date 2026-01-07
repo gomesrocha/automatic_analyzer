@@ -638,5 +638,5 @@ function hideLoading() {
         loadingDiv.remove();
     }
 }
-</script>
+// Function to reanalyze story with INVEST\nasync function reanalyzeWithInvest(storyId) {\n    try {\n        showLoading('Reanalyzing story with INVEST criteria...');\n        \n        const response = await fetch(`/api/stories/${storyId}/analyze`, {\n            method: 'POST',\n            headers: {\n                'Content-Type': 'application/json'\n            },\n            body: JSON.stringify({\n                force_invest_analysis: true\n            })\n        });\n        \n        if (!response.ok) {\n            throw new Error('Failed to reanalyze story');\n        }\n        \n        const result = await response.json();\n        \n        hideLoading();\n        alert('Story reanalyzed with INVEST criteria!');\n        \n        // Refresh the page to show updated data\n        window.location.reload();\n        \n    } catch (error) {\n        console.error('Error reanalyzing story:', error);\n        hideLoading();\n        alert('Error reanalyzing story: ' + error.message);\n    }\n}\n</script>
 {% endblock %}
