@@ -8,3 +8,8 @@ __pycache__/
 .vscode/
 target/
 node_modules/
+
+*.zip
+*.db
+gguf/
+data/*.db
